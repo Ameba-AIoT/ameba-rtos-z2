@@ -32,6 +32,7 @@
 #include "mbedtls/oid.h"
 
 #include <string.h>
+#include <stdint.h>
 
 typedef struct {
     const char *name;
@@ -96,8 +97,11 @@ int mbedtls_x509_string_to_names( mbedtls_asn1_named_data **head, const char *na
     char data[MBEDTLS_X509_MAX_DN_NAME_SIZE];
     char *d = data;
 
-    /* Clear existing chain if present */
-    mbedtls_asn1_free_named_data_list( head );
+    /* Ensure the output parameter is not already populated.
+     * (If it were, overwriting it would likely cause a memory leak.)
+     */
+    if( *head != NULL )
+        return( MBEDTLS_ERR_X509_BAD_INPUT_DATA );
 
     while( c <= end )
     {
@@ -167,6 +171,10 @@ int mbedtls_x509_set_extension( mbedtls_asn1_named_data **head, const char *oid,
                         int critical, const unsigned char *val, size_t val_len )
 {
     mbedtls_asn1_named_data *cur;
+
+    if (val_len > (SIZE_MAX  - 1)) {
+        return MBEDTLS_ERR_X509_BAD_INPUT_DATA;
+    }
 
     if( ( cur = mbedtls_asn1_store_named_data( head, oid, oid_len,
                                        NULL, val_len + 1 ) ) == NULL )

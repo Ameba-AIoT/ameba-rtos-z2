@@ -521,7 +521,7 @@ EventBits_t xEventGroupSetBits( EventGroupHandle_t xEventGroup, const EventBits_
 ListItem_t *pxListItem, *pxNext;
 ListItem_t const *pxListEnd;
 List_t *pxList;
-EventBits_t uxBitsToClear = 0, uxBitsWaitedFor, uxControlBits;
+EventBits_t uxBitsToClear = 0, uxBitsWaitedFor, uxControlBits, uxReturnBits;
 EventGroup_t *pxEventBits = ( EventGroup_t * ) xEventGroup;
 BaseType_t xMatchFound = pdFALSE;
 
@@ -603,10 +603,14 @@ BaseType_t xMatchFound = pdFALSE;
 		/* Clear any bits that matched when the eventCLEAR_EVENTS_ON_EXIT_BIT
 		bit was set in the control word. */
 		pxEventBits->uxEventBits &= ~uxBitsToClear;
+
+		/* Snapshot the resulting bits while the scheduler is still suspended so
+		the event group cannot be deleted before the value is returned. */
+		uxReturnBits = pxEventBits->uxEventBits;
 	}
 	( void ) xTaskResumeAll();
 
-	return pxEventBits->uxEventBits;
+	return uxReturnBits;
 }
 /*-----------------------------------------------------------*/
 

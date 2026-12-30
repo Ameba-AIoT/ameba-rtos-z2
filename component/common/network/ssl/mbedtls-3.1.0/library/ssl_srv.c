@@ -4157,7 +4157,12 @@ static int ssl_parse_certificate_verify( mbedtls_ssl_context *ssl )
     /* Calculate hash and verify signature */
     {
         size_t dummy_hlen;
-        ssl->handshake->calc_verify( ssl, hash, &dummy_hlen );
+        ret = ssl->handshake->calc_verify( ssl, hash, &dummy_hlen );
+        if( ret != 0 )
+        {
+            MBEDTLS_SSL_DEBUG_RET( 1, "calc_verify", ret );
+            return( ret );
+        }
     }
 
     if( ( ret = mbedtls_pk_verify( peer_pk,
@@ -4180,8 +4185,8 @@ static int ssl_parse_certificate_verify( mbedtls_ssl_context *ssl )
 static int ssl_write_new_session_ticket( mbedtls_ssl_context *ssl )
 {
     int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
-    size_t tlen;
-    uint32_t lifetime;
+    size_t tlen = 0;
+    uint32_t lifetime = 0;
 
     MBEDTLS_SSL_DEBUG_MSG( 2, ( "=> write new session ticket" ) );
 

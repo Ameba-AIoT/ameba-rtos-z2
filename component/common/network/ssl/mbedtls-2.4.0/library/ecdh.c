@@ -244,6 +244,7 @@ int mbedtls_ecdh_calc_secret( mbedtls_ecdh_context *ctx, size_t *olen,
                       void *p_rng )
 {
     int ret;
+    size_t p_bytes;
 
     if( ctx == NULL )
         return( MBEDTLS_ERR_ECP_BAD_INPUT_DATA );
@@ -254,10 +255,12 @@ int mbedtls_ecdh_calc_secret( mbedtls_ecdh_context *ctx, size_t *olen,
         return( ret );
     }
 
-    if( mbedtls_mpi_size( &ctx->z ) > blen )
+    p_bytes = ctx->grp.pbits / 8 + ( ( ctx->grp.pbits % 8 ) != 0 );
+
+    if( p_bytes > blen )
         return( MBEDTLS_ERR_ECP_BAD_INPUT_DATA );
 
-    *olen = ctx->grp.pbits / 8 + ( ( ctx->grp.pbits % 8 ) != 0 );
+    *olen = p_bytes;
     return mbedtls_mpi_write_binary( &ctx->z, buf, *olen );
 }
 

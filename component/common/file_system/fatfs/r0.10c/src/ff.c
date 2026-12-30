@@ -2246,6 +2246,9 @@ FRESULT find_volume (	/* FR_OK(0): successful, !=0: any error occurred */
 
 	fasize = LD_WORD(fs->win+BPB_FATSz16);				/* Number of sectors per FAT */
 	if (!fasize) fasize = LD_DWORD(fs->win+BPB_FATSz32);
+	if (fasize >= 0x200000) {							/* (Must be smaller than max FAT size) */
+		return FR_NO_FILESYSTEM;
+	}
 	fs->fsize = fasize;
 
 	fs->n_fats = fs->win[BPB_NumFATs];					/* Number of FAT copies */

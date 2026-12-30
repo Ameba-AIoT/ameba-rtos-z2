@@ -1927,6 +1927,14 @@ int mbedtls_ecdh_read_public(mbedtls_ecdh_context *ctx, const unsigned char *buf
 int mbedtls_ecdh_calc_secret(mbedtls_ecdh_context *ctx, size_t *olen, unsigned char *buf, size_t blen, int (*f_rng)(void *, unsigned char *, size_t),
 							 void *p_rng)
 {
+	/*
+	 * CVE-2026-35336: the ROM function compares blen with the size of the shared secret without its
+	 * leading zero bytes, but writes the full field size. Reject a short buffer before entering ROM.
+	 */
+	if (ctx != NULL && ctx->grp.pbits / 8 + ((ctx->grp.pbits % 8) != 0) > blen) {
+		return MBEDTLS_ERR_ECP_BAD_INPUT_DATA;
+	}
+
 	return __rom_stubs_ssl.mbedtls_ecdh_calc_secret(ctx, olen, buf, blen, f_rng, p_rng);
 }
 
