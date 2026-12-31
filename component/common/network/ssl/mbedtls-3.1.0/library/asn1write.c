@@ -455,6 +455,7 @@ mbedtls_asn1_named_data *mbedtls_asn1_store_named_data(
     {
         mbedtls_free( cur->val.p );
         cur->val.p = NULL;
+        cur->val.len = 0;
     }
     else if( cur->val.len != val_len )
     {

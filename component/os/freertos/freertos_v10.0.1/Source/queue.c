@@ -51,6 +51,7 @@ privileged Vs unprivileged linkage and placement. */
 /* Constants used with the cRxLock and cTxLock structure members. */
 #define queueUNLOCKED					( ( int8_t ) -1 )
 #define queueLOCKED_UNMODIFIED			( ( int8_t ) 0 )
+#define queueINT8_MAX					( ( int8_t ) 127 )
 
 /* When the Queue_t structure is used to represent a base queue its pcHead and
 pcTail members are used as pointers into the queue storage area.  When the
@@ -242,6 +243,36 @@ static void prvInitialiseNewQueue( const UBaseType_t uxQueueLength, const UBaseT
 		}													\
 	}														\
 	taskEXIT_CRITICAL()
+
+/*
+ * Macro to increment cTxLock member of the queue data structure. It is
+ * capped at the number of tasks in the system as we cannot unblock more
+ * tasks than the number of tasks in the system.
+ */
+#define prvIncrementQueueTxLock( pxQueue, cTxLock )                           \
+	do {                                                                      \
+		const UBaseType_t uxNumberOfTasks = uxTaskGetNumberOfTasks();         \
+		if( ( UBaseType_t ) ( cTxLock ) < uxNumberOfTasks )                   \
+		{                                                                     \
+			configASSERT( ( cTxLock ) != queueINT8_MAX );                     \
+			( pxQueue )->cTxLock = ( int8_t ) ( ( cTxLock ) + ( int8_t ) 1 ); \
+		}                                                                     \
+	} while( 0 )
+
+/*
+ * Macro to increment cRxLock member of the queue data structure. It is
+ * capped at the number of tasks in the system as we cannot unblock more
+ * tasks than the number of tasks in the system.
+ */
+#define prvIncrementQueueRxLock( pxQueue, cRxLock )                           \
+	do {                                                                      \
+		const UBaseType_t uxNumberOfTasks = uxTaskGetNumberOfTasks();         \
+		if( ( UBaseType_t ) ( cRxLock ) < uxNumberOfTasks )                   \
+		{                                                                     \
+			configASSERT( ( cRxLock ) != queueINT8_MAX );                     \
+			( pxQueue )->cRxLock = ( int8_t ) ( ( cRxLock ) + ( int8_t ) 1 ); \
+		}                                                                     \
+	} while( 0 )
 /*-----------------------------------------------------------*/
 
 BaseType_t xQueueGenericReset( QueueHandle_t xQueue, BaseType_t xNewQueue )
@@ -1060,7 +1091,7 @@ Queue_t * const pxQueue = ( Queue_t * ) xQueue;
 			{
 				/* Increment the lock count so the task that unlocks the queue
 				knows that data was posted while it was locked. */
-				pxQueue->cTxLock = ( int8_t ) ( cTxLock + 1 );
+				prvIncrementQueueTxLock( pxQueue, cTxLock );
 			}
 
 			xReturn = pdPASS;
@@ -1225,7 +1256,7 @@ Queue_t * const pxQueue = ( Queue_t * ) xQueue;
 			{
 				/* Increment the lock count so the task that unlocks the queue
 				knows that data was posted while it was locked. */
-				pxQueue->cTxLock = ( int8_t ) ( cTxLock + 1 );
+				prvIncrementQueueTxLock( pxQueue, cTxLock );
 			}
 
 			xReturn = pdPASS;
@@ -1827,7 +1858,7 @@ Queue_t * const pxQueue = ( Queue_t * ) xQueue;
 			{
 				/* Increment the lock count so the task that unlocks the queue
 				knows that data was removed while it was locked. */
-				pxQueue->cRxLock = ( int8_t ) ( cRxLock + 1 );
+				prvIncrementQueueRxLock( pxQueue, cRxLock );
 			}
 
 			xReturn = pdPASS;
@@ -2889,7 +2920,7 @@ BaseType_t xReturn;
 			}
 			else
 			{
-				pxQueueSetContainer->cTxLock = ( int8_t ) ( cTxLock + 1 );
+				prvIncrementQueueTxLock( pxQueueSetContainer, cTxLock );
 			}
 		}
 		else
